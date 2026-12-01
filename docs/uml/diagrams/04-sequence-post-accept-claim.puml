@@ -1,0 +1,82 @@
+@startuml FoodLink-Sequence-PostAcceptClaim
+' ─────────────────────────────────────────────────────────────────────────────
+'  FoodLink — Sequence Diagram: post a donation, accept it, claim the pickup
+'
+'  Follows `routers/donations.create_donation` and `update_status` (with
+'  `_record` and `_claim_pickup`) in `code/foodlink/`. Every status write is a
+'  conditional UPDATE, so the loser of a race receives 409 (D-28, D-55).
+' ─────────────────────────────────────────────────────────────────────────────
+
+title FoodLink — Post, Accept and Claim a Donation
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam ArrowColor #6E6257
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ParticipantBackgroundColor #FDF7EE
+  ParticipantBorderColor #B07D34
+  ActorBackgroundColor #FDF7EE
+  ActorBorderColor #B07D34
+  LifeLineBorderColor #9C8F80
+  GroupBorderColor #9FB3A5
+  GroupBackgroundColor #F5F7F5
+}
+skinparam database {
+  BackgroundColor #F2F5FA
+  BorderColor #5A7CA8
+}
+autonumber
+
+actor "Donor" as Donor
+actor "Recipient org\n(ngo)" as NGO
+actor "Volunteer\ncourier" as Vol
+participant "React SPA\n(lib/api.ts)" as SPA
+participant "FastAPI\nrouters/donations.py" as API
+participant "matching.py" as M
+database "SQLite\nfoodlink.db" as DB
+
+== Post surplus food ==
+Donor -> SPA : fill Create Donation form\n(photo resized to ≤1280 px JPEG)
+SPA -> API : POST /api/donations (Bearer JWT)
+API -> API : re-read user row; role = donor;\nrate limit 10/h account, 30/h IP
+API -> DB : INSERT donation (AVAILABLE)\n+ StatusEvent
+API -> M : rank_recipients(donation, recipients, radius 8 km)
+M --> API : ranked MatchResult list\n(unverified / no pin / > 8 km excluded)
+opt at least one eligible organisation
+  API -> DB : UPDATE status = MATCHED WHERE status = AVAILABLE;\nfreeze match_score; StatusEvent
+end
+API -> DB : COMMIT
+API --> SPA : 201 DonationOut
+SPA -> SPA : re-fetch all slices (write-then-refetch)
+
+== Recipient organisation accepts ==
+NGO -> SPA : open Available Donations
+SPA -> API : GET /api/donations
+API -> DB : SELECT open pool (verified org,\nAVAILABLE/MATCHED, deadline not passed)
+API --> SPA : DonationOut[] with viewerMatch (score + reasons)
+NGO -> SPA : Accept
+SPA -> API : POST /api/donations/{id}/status {ACCEPTED}
+API -> API : check transition (409), role (403),\nverified org (403), deadline (409)
+API -> DB : UPDATE status = ACCEPTED\nWHERE id = :id AND status = :from
+alt rowcount = 1
+  API -> DB : accepted_donations += 1; StatusEvent; COMMIT
+  API --> SPA : 200 DonationOut
+else another request changed it first
+  API --> SPA : 409 Conflict (nothing saved)
+end
+
+== Volunteer claims the pickup ==
+Vol -> SPA : Claim pickup
+SPA -> API : POST /api/donations/{id}/status {VOLUNTEER_ASSIGNED}
+API -> DB : UPDATE volunteer_id = :me WHERE id = :id\nAND status = ACCEPTED AND volunteer_id IS NULL
+alt claim won
+  API -> DB : StatusEvent; COMMIT
+  API --> SPA : 200 (exact pickup pin now visible)
+else claim lost
+  API --> SPA : 409 "Another courier has already claimed this pickup"
+end
+@enduml

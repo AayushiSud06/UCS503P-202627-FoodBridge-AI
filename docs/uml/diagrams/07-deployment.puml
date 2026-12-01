@@ -1,0 +1,76 @@
+@startuml FoodLink-Deployment
+' ─────────────────────────────────────────────────────────────────────────────
+'  FoodLink — Deployment Diagram
+'
+'  The deployment the project actually runs today: a local application host
+'  (Start_FoodLink.bat / `make`), GitHub Actions for CI and GitHub Pages for
+'  the documentation. There is no production deployment yet, and the backend
+'  calls no external service (ai/ARCHITECTURE.md).
+' ─────────────────────────────────────────────────────────────────────────────
+
+title FoodLink — Deployment Diagram
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam ArrowColor #6E6257
+skinparam node {
+  BackgroundColor #FDF7EE
+  BorderColor #B07D34
+}
+skinparam database {
+  BackgroundColor #F2F5FA
+  BorderColor #5A7CA8
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #9C8F80
+}
+skinparam cloud {
+  BackgroundColor #F5F7F5
+  BorderColor #9FB3A5
+}
+
+node "Client device\n(desktop or phone browser)" as client {
+  artifact "React 18 SPA\n(TypeScript, Tailwind)\nportals + /m/* layouts" as spa
+}
+
+node "Application host\n(Windows / Linux, Python 3.13, Node 20)" as host {
+  node "Vite dev server :5173" as vite {
+    artifact "frontend bundle\nproxy /api → :8000" as bundle
+  }
+  node "Uvicorn ASGI server :8000" as uvicorn {
+    artifact "foodlink.main:app\n(FastAPI, 5 routers)" as app
+    artifact "Alembic migrations\n(applied at startup)" as alembic
+  }
+  database "SQLite\nfoodlink.db" as sqlite
+}
+
+database "PostgreSQL\n(DATABASE_URL —\nsupported, not yet tested)" as pg #FAFAFA
+
+cloud "GitHub" as gh {
+  node "Repository\nAayushiSud06/UCS503P-\n202627-FoodBridge-AI" as repo
+  node "GitHub Actions — ci.yml" as ci {
+    artifact "backend job:\npytest + alembic check" as cib
+    artifact "frontend job:\nnpm test + npm run build" as cif
+  }
+  node "GitHub Pages" as pages {
+    artifact "MkDocs site:\ndocs + journals" as site
+  }
+}
+
+spa --> bundle : HTTP (dev)
+bundle --> app : HTTP /api\nJSON, Bearer JWT
+app --> sqlite : SQLAlchemy 2.0
+alembic ..> sqlite : upgrade head
+app ..> pg : optional
+repo --> ci : push / pull request
+repo --> pages : mkdocs.yml deploy
+
+note bottom of host
+  No production deployment yet.
+  The backend makes no outbound calls
+  (no email, SMS, maps or storage service).
+end note
+@enduml

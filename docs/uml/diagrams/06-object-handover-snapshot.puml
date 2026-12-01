@@ -1,0 +1,101 @@
+@startuml FoodLink-ObjectDiagram
+' ─────────────────────────────────────────────────────────────────────────────
+'  FoodLink — Object Diagram: one donation mid-handover
+'
+'  An illustrative snapshot of instances of the classes in
+'  `code/foodlink/models.py`, using names from the demo seed data
+'  (`code/foodlink/seed.py`). The donation has been accepted and claimed,
+'  but not yet collected.
+' ─────────────────────────────────────────────────────────────────────────────
+
+title FoodLink — Object Diagram (snapshot: donation claimed by a courier)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam ArrowColor #6E6257
+skinparam object {
+  BackgroundColor #FDF7EE
+  BorderColor #B07D34
+  FontColor #3A322A
+}
+
+object "donor : User" as donor {
+  id = 2
+  role = donor
+  organization = "College Central Mess"
+  is_active = true
+}
+object "d1 : Donation" as d1 {
+  id = 1
+  food_name = "Vegetarian Thali Meals"
+  quantity = 50
+  unit = "Meals"
+  status = VOLUNTEER_ASSIGNED
+  match_score = 88
+  pickup_deadline = today 18:00 UTC
+}
+object "kitchenUser : User" as ngoUser {
+  id = 4
+  role = ngo
+}
+object "kitchen : Recipient" as kitchen {
+  id = 1
+  name = "Helping Hands Community Kitchen"
+  capacity = 150
+  is_verified = true
+  accepted_donations = 5
+  completed_donations = 4
+}
+object "need : Requirement" as need {
+  food_type = "Cooked meals"
+  quantity_needed = 60
+  unit = "Meals"
+  urgency = "High"
+  is_active = true
+}
+object "courierUser : User" as volUser {
+  id = 6
+  role = volunteer
+}
+object "courier : Volunteer" as courier {
+  id = 1
+  is_available = true
+  completed_deliveries = 14
+  rating = 4.7
+}
+object "e1 : StatusEvent" as e1 {
+  to_status = AVAILABLE
+}
+object "e2 : StatusEvent" as e2 {
+  from = AVAILABLE
+  to_status = MATCHED
+}
+object "e3 : StatusEvent" as e3 {
+  from = MATCHED
+  to_status = ACCEPTED
+}
+object "e4 : StatusEvent" as e4 {
+  from = ACCEPTED
+  to_status = VOLUNTEER_ASSIGNED
+}
+
+donor "donor" <-- d1
+d1 --> "recipient" kitchen
+d1 --> "volunteer" courier
+ngoUser -- kitchen : user_id
+volUser -- courier : user_id
+kitchen *-- need
+d1 *-- e1
+d1 *-- e2
+d1 *-- e3
+d1 *-- e4
+e4 --> "actor" volUser
+
+note bottom of d1
+  Values are an illustrative
+  snapshot built from the
+  demo seed data.
+end note
+@enduml

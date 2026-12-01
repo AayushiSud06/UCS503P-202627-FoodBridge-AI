@@ -1,0 +1,60 @@
+@startuml FoodLink-Statechart-Donation
+' ─────────────────────────────────────────────────────────────────────────────
+'  FoodLink — State Chart Diagram: the Donation object
+'
+'  States are `models.DonationStatus`; edges are `models.ALLOWED_TRANSITIONS`
+'  filtered by `routers/donations.TRANSITION_ROLES` (an edge no role may
+'  drive is not drawn). Guards in [brackets] are checks in `update_status`.
+' ─────────────────────────────────────────────────────────────────────────────
+
+title FoodLink — Donation State Chart
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam ArrowColor #6E6257
+skinparam state {
+  BackgroundColor #FDF7EE
+  BorderColor #B07D34
+  FontColor #3A322A
+}
+hide empty description
+
+[*] --> OpenPool : donor posts\n(POST /donations)
+
+state "Open pool" as OpenPool {
+  state AVAILABLE
+  state MATCHED
+  [*] --> AVAILABLE
+  AVAILABLE --> MATCHED : system ranks ≥ 1\neligible organisation
+}
+
+OpenPool --> ACCEPTED : verified ngo accepts\n[deadline not passed]
+ACCEPTED --> VOLUNTEER_ASSIGNED : courier claims\n[conditional UPDATE wins]
+VOLUNTEER_ASSIGNED --> ACCEPTED : release\n(courier cleared)
+VOLUNTEER_ASSIGNED --> PICKED_UP : assigned courier\ncollects
+PICKED_UP --> DELIVERED : assigned courier\ndelivers
+DELIVERED --> COMPLETED : receiving ngo\nconfirms receipt
+
+state CANCELLED #F7E4DE
+state EXPIRED #EDEDED
+state COMPLETED #E3EFE1
+
+OpenPool --> CANCELLED : owning donor / admin
+ACCEPTED --> CANCELLED : owning donor / admin
+VOLUNTEER_ASSIGNED --> CANCELLED : owning donor / admin
+PICKED_UP --> CANCELLED : admin only
+OpenPool --> EXPIRED : admin / expiry sweep
+ACCEPTED --> EXPIRED : admin
+
+COMPLETED --> [*]
+CANCELLED --> [*]
+EXPIRED --> [*]
+
+note right of ACCEPTED
+  Every arrow is a conditional
+  UPDATE ... WHERE status = :from;
+  a lost race answers 409.
+end note
+@enduml
