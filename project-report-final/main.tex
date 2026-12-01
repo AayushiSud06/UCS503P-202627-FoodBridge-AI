@@ -1,0 +1,113 @@
+% FoodLink -- Final Report (UCS503P, 2026-27 odd semester)
+%
+% Built on the TIET report template. `tietreport.cls` here is the template's
+% class with one change: chapters may start on any page (`openany`), so the
+% report fits the 18-page limit without blank verso pages. Layout, headers and
+% headings are otherwise unchanged.
+%
+% Build: latexmk -pdf main.tex   (biber is run automatically)
+
+% Keep spaces inside \code{...}; the class loads url through hyperref.
+\PassOptionsToPackage{obeyspaces,spaces}{url}
+\documentclass{tietreport}
+
+\usepackage{graphicx}
+\usepackage[
+  date=year,
+  style=alphabetic,
+  backend=biber,
+  sorting=nty,
+  maxnames=5,
+  minnames=3,
+  maxalphanames=4,
+  minalphanames=3,
+  backref=true,
+  doi=false,
+  isbn=false,
+  url=false,
+  eprint=false
+]{biblatex}
+\addbibresource{references.bib}
+
+%% Content helpers only (layout comes from tietreport.cls).
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage[inline]{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\captionsetup[sub]{font=footnotesize}
+
+\setlength{\headheight}{14.5pt}
+\renewcommand{\labelitemi}{$\bullet$}
+\setlist{itemsep=1pt,topsep=3pt,parsep=0pt}
+
+\DeclareUrlCommand\code{\urlstyle{tt}}
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\do\_\do\.\do\/}
+\makeatother
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\raggedbottom
+\setlength{\emergencystretch}{2.5em}
+\setcounter{tocdepth}{1}
+
+\newcommand{\repourl}{\url{https://github.com/AayushiSud06/UCS503P-202627-FoodBridge-AI}}
+
+%% ==================================================
+\TitlePageHeader{%
+  UCS503P - Software Engineering Project%
+}
+\ProjectTitle{%
+  FINAL REPORT%
+}
+\ProjectSubTitle{%
+  {\Large\bfseries FoodLink}\\[0.25cm]
+  A Coordination Platform for Surplus Food Redistribution%
+}
+\author{%
+  \texttt{1024030909} Rishi Garg \\
+  \texttt{1024030906} Aayushi Sud \\
+  \texttt{1024031166} Himanshi Singla \\
+  \texttt{1024030956} Yugam Heer%
+}
+\TitlePageSubText{%
+  Group: \texttt{3C64} BE Third Year, CSE \\[0.25cm]
+  {\small GitHub: \repourl}%
+}
+\AdvisorName{%
+  Ms. Reaya Grewal%
+}
+\TitlePageFooterText{{%
+    \large Final Evaluation \\[0.2cm]
+    \bfseries Computer Science and Engineering
+    Department%
+  } \\[0.15cm]
+  Thapar Institute of Engineering and Technology,
+  Patiala%
+}
+%% ==================================================
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+\input{chapters/01-introduction}
+\input{chapters/02-methodology-design}
+\input{chapters/03-results-evaluation}
+\input{chapters/04-conclusion}
+\input{chapters/05-journals}
+
+\printbibliography[heading=bibintoc]
+
+\end{document}

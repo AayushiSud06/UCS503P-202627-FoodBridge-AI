@@ -14,15 +14,27 @@ prepared for academic submission.
 | [`diagrams/01-use-case.puml`](diagrams/01-use-case.puml) | **Use Case Diagram** — 6 actors, 27 use cases, system boundary "FoodLink AI" |
 | [`diagrams/02-activity-donation-lifecycle.puml`](diagrams/02-activity-donation-lifecycle.puml) | **Activity Diagram** — the food donation lifecycle across 4 swimlanes |
 | [`diagrams/03-class-domain-model.puml`](diagrams/03-class-domain-model.puml) | **Class Diagram** — 6 entities, 2 enumerations, matching service |
+| [`diagrams/04-sequence-post-accept-claim.puml`](diagrams/04-sequence-post-accept-claim.puml) | **Sequence Diagram** — post a donation, accept it, claim the pickup, including the two races the conditional updates settle |
+| [`diagrams/05-statechart-donation.puml`](diagrams/05-statechart-donation.puml) | **State Chart Diagram** — the nine donation states, the role behind each transition and its guards |
+| [`diagrams/06-object-handover-snapshot.puml`](diagrams/06-object-handover-snapshot.puml) | **Object Diagram** — a seeded donation after a courier's claim (illustrative values) |
+| [`diagrams/07-deployment.puml`](diagrams/07-deployment.puml) | **Deployment Diagram** — local application host, GitHub Actions CI and GitHub Pages; no production deployment yet |
 
-Each diagram ships in four forms. PlantUML names its output after the `@startuml`
-identifier rather than the source filename:
+Diagrams 01–03 ship in four forms; 04–07 (added for the final report) ship as
+PlantUML source plus SVG and PNG, without a `.drawio` copy. PlantUML names its
+output after the `@startuml` identifier rather than the source filename:
 
 | PlantUML source | Editable (diagrams.net) | Rendered |
 | --- | --- | --- |
 | `01-use-case.puml` | `FoodLink-UseCase.drawio` | `FoodLink-UseCase.svg` · `.png` |
 | `02-activity-donation-lifecycle.puml` | `FoodLink-Activity-DonationLifecycle.drawio` | `FoodLink-Activity-DonationLifecycle.svg` · `.png` |
 | `03-class-domain-model.puml` | `FoodLink-ClassDiagram.drawio` | `FoodLink-ClassDiagram.svg` · `.png` |
+| `04-sequence-post-accept-claim.puml` | — | `FoodLink-Sequence-PostAcceptClaim.svg` · `.png` |
+| `05-statechart-donation.puml` | — | `FoodLink-Statechart-Donation.svg` · `.png` |
+| `06-object-handover-snapshot.puml` | — | `FoodLink-ObjectDiagram.svg` · `.png` |
+| `07-deployment.puml` | — | `FoodLink-Deployment.svg` · `.png` |
+
+Diagrams 04–07 were rendered with PlantUML 1.2025.4 and Graphviz using the
+DejaVu Sans font.
 
 Prefer the SVG for submission — it stays sharp at any scale, which matters most for
 the use case diagram, which is tall.

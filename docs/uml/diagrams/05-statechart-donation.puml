@@ -20,6 +20,8 @@ skinparam state {
   FontColor #3A322A
 }
 hide empty description
+skinparam ranksep 22
+skinparam nodesep 18
 
 [*] --> OpenPool : donor posts\n(POST /donations)
 

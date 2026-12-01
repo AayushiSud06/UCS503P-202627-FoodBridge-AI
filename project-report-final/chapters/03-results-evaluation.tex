@@ -1,0 +1,162 @@
+\chapter{Results and Evaluation}
+\label{ch:results}
+
+\section{Testing Methodology}
+\label{sec:testing}
+
+Every audit fix arrived with a regression test that fails without the
+fix~\cite{pressman2015}. All results below were produced on 1 December 2026 (two runs of each suite).
+\begin{itemize}
+  \item \textbf{Unit Testing:} the matcher's arithmetic, configuration, the rate
+    limiter and the frontend's \code{lib/} helpers, in isolation.
+  \item \textbf{Integration Testing:} most backend tests drive the real API over
+    HTTP on in-memory SQLite with no mocks, trying every role against every
+    scoped read and transition; migration tests check schema drift.
+  \item \textbf{Concurrency Testing:} two real connections to a file-backed
+    database interleave competing requests.
+  \item \textbf{Frontend Testing:} Vitest renders screens and checks what they
+    show and what they must not show.
+  \item \textbf{Performance Testing:} API latency on a seeded local server
+    (Table~\ref{tab:metrics}); no load test.
+  \item \textbf{User Testing:} a walkthrough with the demo accounts
+    (Figure~\ref{fig:screens}); no real users yet.
+\end{itemize}
+
+\section{Test Cases}
+\label{sec:testcases}
+
+Table~\ref{tab:testcases} lists representative test cases, each mapped to the
+automated test that executes it. All passed.
+
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}lL{3.9cm}L{3.2cm}>{\scriptsize}L{5.1cm}l@{}}
+\caption{Representative test cases (all executed 1 December 2026)}
+\label{tab:testcases}\\
+\toprule
+\textbf{ID} & \textbf{Test case} & \textbf{Expected result} &
+\textbf{Automated test} & \textbf{Result}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Test case} & \textbf{Expected result} &
+\textbf{Automated test} & \textbf{Result}\\
+\midrule
+\endhead
+TC-01 & Register, then sign in & 201, then a token & \code{test_api::test_register_then_login} & Pass\\
+TC-02 & Sign in with a wrong password & 401, generic message & \code{test_api::test_wrong_password_rejected} & Pass\\
+TC-03 & Self-register as an administrator & 422, refused & \code{test_auth_admin::test_registration_cannot_mint_an_administrator} & Pass\\
+TC-04 & Donor posts a donation & Stored, ranked, MATCHED, events stamped & \code{test_api::test_creating_a_donation_stamps_it_and_matches} & Pass\\
+TC-05 & Donor opens another donor's donation & 404, as if absent & \code{test_donation_reads::test_a_donor_cannot_read_another_donors_donation} & Pass\\
+TC-06 & Unverified NGO lists the open pool & Empty list; by id 404 & \code{test_donation_reads::test_an_unverified_ngo_is_refused_the_open_pool} & Pass\\
+TC-07 & Pickup deadline passes & Leaves the kitchens' pool & \code{test_available_donations_deadline::test_a_donation_past_its_deadline_is_not_available_to_a_kitchen} & Pass\\
+TC-08 & Two kitchens accept at once (real connections) & One wins; the other 409, nothing overwritten & \code{test_lifecycle_concurrency::test_a_kitchen_that_loses_the_race_cannot_overwrite_the_winner} & Pass\\
+TC-09 & Courier claims a pickup no kitchen accepted & 409 & \code{test_courier_claim::test_a_courier_cannot_claim_a_pickup_no_kitchen_has_accepted} & Pass\\
+TC-10 & Courier collects another courier's pickup & 404 & \code{test_lifecycle_authorization::test_an_unassigned_courier_cannot_collect_another_couriers_pickup} & Pass\\
+TC-11 & Courier browses an unclaimed pickup & No pin, address or donor; coarse area & \code{test_courier_pickup_disclosure::test_an_unclaimed_pickup_carries_no_exact_pin_address_or_donor} & Pass\\
+TC-12 & Donor views a ranking & No kitchen distance disclosed & \code{test_match_distance_privacy::test_a_donor_is_not_told_how_far_away_any_kitchen_is} & Pass\\
+TC-13 & Donor cancels repeatedly & Kitchen reliability unchanged & \code{test_cancellation_reliability::test_repeated_donor_cancellations_cannot_drive_a_kitchens_reliability_to_zero} & Pass\\
+TC-14 & Donor posts an 11th donation in an hour & 429 & \code{test_donation_rate_limit::test_the_post_after_the_account_limit_is_refused_for_the_account} & Pass\\
+TC-15 & Organisation moves its pin & Verification voided & \code{test_recipient_reverification::test_changing_the_name_or_pin_voids_the_verification} & Pass\\
+TC-16 & PATCH sends null for a required field & 200; value unchanged (no 500) & \code{test_patch_null_semantics::test_null_leaves_a_column_that_cannot_hold_null_unchanged} & Pass\\
+TC-17 & Phone photo chosen for a donation & Resized to 1280\,px data URL & \code{image.test.ts}: resizes a phone photo to the maximum edge & Pass\\
+TC-18 & Signed-out visitor opens a portal & Sent to the login screen & \code{ProtectedRoute.test.tsx}: sends a signed-out visitor to the login screen & Pass\\
+\bottomrule
+\end{longtable}
+}
+
+\section{Test Execution Screenshots}
+\label{sec:testshots}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{subfigure}[t]{0.47\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/test-backend.png}
+    \caption{Backend: 495 passed in 41.5\,s}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.51\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/test-frontend.png}
+    \caption{Frontend: 164 passed in 20 files}
+  \end{subfigure}
+  \caption{Test runs on 1 December 2026 (React Router deprecation warnings on
+    stderr omitted from (b))}
+  \label{fig:testshots}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{subfigure}[t]{0.325\textwidth}
+    \includegraphics[width=\linewidth]{figures/ui-donor-create.png}
+    \caption{Donor: create donation}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.325\textwidth}
+    \includegraphics[width=\linewidth]{figures/ui-ngo-available.png}
+    \caption{NGO: match breakdown}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.325\textwidth}
+    \includegraphics[width=\linewidth]{figures/ui-admin-dashboard.png}
+    \caption{Admin: overview}
+  \end{subfigure}
+  \caption{Portals running on the demo seed data (1 December 2026)}
+  \label{fig:screens}
+\end{figure}
+\label{sec:screens}
+
+\section{Performance Metrics}
+\label{sec:metrics}
+
+Latency is the median (and 95th percentile) of sequential requests to one
+Uvicorn worker with SQLite on the seeded database. The proposal set no latency
+target, so none is claimed.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\begin{tabular}{@{}L{5.2cm}L{2.6cm}L{5.6cm}@{}}
+  \toprule
+  \textbf{Metric} & \textbf{Target} & \textbf{Achieved} \\
+  \midrule
+  Backend tests (\code{pytest}) & All pass & 495 / 495 in 37.3\,s and 41.5\,s (337\,s at mid-term) \\
+  Frontend tests (Vitest) & All pass & 164 / 164 in 20 files, 7.0\,s and 8.8\,s \\
+  Type check and production build & No errors & Clean; 458\,kB JS (120\,kB gzip) \\
+  Migration drift (\code{alembic check}) & None & No changes detected \\
+  \code{GET /donations} (NGO pool) & Measured & 6.8\,ms (p95 8.4\,ms), n = 100 \\
+  \code{GET /donations/{id}/matches} & Measured & 5.9\,ms (p95 7.8\,ms), n = 100 \\
+  \code{POST /donations} (create + rank) & Measured & 11.3\,ms (p95 15.0\,ms), n = 30 \\
+  \code{POST /auth/login} & Deliberately slow & 280\,ms (bcrypt cost 12), n = 20 \\
+  Audit findings (P1, 10 Sep) & All fixed & 5 of 5, each with tests \\
+  \bottomrule
+\end{tabular}
+\caption{Validation and performance results (1 December 2026)}
+\label{tab:metrics}
+\end{table}
+
+\section{Analysis}
+\label{sec:analysis}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.93\textwidth]{figures/analysis.pdf}
+  \caption{(a) commits per week to 1 December; (b) automated tests at recorded
+    milestones; (c) backend tests by area; (d) weighted criteria behind a
+    seeded donation's ranking}
+  \label{fig:analysis}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Objectives met:} six of eight (Section~\ref{sec:objectives});
+    no deployment or pilot yet.
+  \item \textbf{Exceeded expectations:} every audit finding is closed with
+    tests; the backend suite runs about 8$\times$ faster (337\,s to about 40\,s); and the
+    score is recomputable by hand: 18 + 15 + 20 + 15 + 14 = 82
+    (Figure~\ref{fig:analysis}(d)).
+  \item \textbf{Challenges:} races in status changes, role checks standing in
+    for ownership, location leaks through distances, and interface text that
+    promised unbuilt features.
+  \item \textbf{How we resolved them:} conditional updates, read scopes as SQL
+    clauses, coordinate blurring, and removing unsupported claims. Nearly all
+    commits fall in weeks 3--5 (Figure~\ref{fig:analysis}(a)).
+\end{itemize}

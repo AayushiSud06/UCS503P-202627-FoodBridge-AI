@@ -1,0 +1,95 @@
+\chapter{Project Journals and Individual Contributions}
+\label{ch:journals}
+
+Each member keeps a journal under \code{journals/} in the repository, published
+with the documentation site. This chapter summarises the project by week and
+then by member. Dates and commits come from git history; design contributions
+in weeks 1--2 come from the members' own journal entries. Git records who
+committed a change, so work done outside git (discussion, review, design on
+paper) appears only where a journal records it.
+
+\section{Project Timeline}
+
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{1.3cm}L{2.2cm}L{10.2cm}@{}}
+\toprule
+\textbf{Week} & \textbf{Dates (2026)} & \textbf{Work recorded} \\
+\midrule
+\endhead
+W1 & 17--23 Aug & Project idea finalised; course template forked; GitHub Pages
+  and the documentation workflow configured; Week 1 journals (7 commits). \\
+W2 & 24--30 Aug & Role workflows and screens designed on mock data; donation
+  fields and status lifecycle defined; CSR idea explored; project renamed
+  FoodBridge $\rightarrow$ FoodLink (5 commits). \\
+W3 & 31 Aug--6 Sep & Frontend prototype merged; proposal finalised; FastAPI
+  backend, matcher and data model; signing key, migrations, CI; read scopes,
+  rate limits, race-safe claim; QA audit (2 Sep) and fixes; health audit
+  (5 Sep) and fixes; frontend tests (46 commits). \\
+W4 & 7--13 Sep & UML diagrams and use-case scenarios; landing and login
+  redesign; overdue donations leave the pool; requirement-aware ranking;
+  health audit (10 Sep) and all five P1 fixes; input validation (23 commits). \\
+W5 & 14--20 Sep & Mid-term report (15 Sep) and its shortened version; test
+  suite sped up; development tooling; phone donor screens fixed (5 commits). \\
+W6--W13 & 21 Sep--15 Nov & No commits recorded. \\
+W14 & 16--22 Nov & Journals drafted up to week 7 (committed 1 Dec); optional
+  project presentations were held on 17 Nov. \\
+W15 & 23--29 Nov & No commits recorded. \\
+W16 & 30 Nov--6 Dec & Sequence, state chart, object and deployment diagrams;
+  test cases run with screenshots; latency measured; this final report. \\
+\bottomrule
+\end{longtable}
+}
+
+\section{Individual Contributions}
+
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}L{2.3cm}L{1.5cm}L{8.1cm}L{1.8cm}@{}}
+\toprule
+\textbf{Member} & \textbf{Date} & \textbf{Contribution (error found / improvement made)} & \textbf{Evidence} \\
+\midrule
+\endhead
+Rishi Garg & 31 Aug & Merged the separately built frontend into the course
+  repository; committed the final proposal and PDF. & \code{e631371}, \code{508dc34} \\
+ & 1 Sep & FastAPI backend, data model and matcher; fail-closed signing key and
+  Alembic migrations; CI. \emph{Error:} the first CI run failed (TS2307)
+  because an unanchored \code{lib/} rule in \code{.gitignore} had kept five
+  frontend modules out of every clone; fixed. & \code{e48c9e7}, \code{3e1e168},
+  \code{8386371} \\
+ & 2 Sep & \emph{Error:} two couriers could claim one pickup; the claim became a
+  conditional UPDATE. Login and registration rate limits. & \code{e919f7b},
+  \code{91544e3} \\
+ & 4 Sep & \emph{Error:} any courier, NGO or donor could change someone else's
+  donation, and a kitchen could take over another's donation via ``release'';
+  writes now require ownership. & \code{551c96d}, \code{efd5fd8} \\
+ & 5--10 Sep & \emph{Error:} the matcher scored 100\,kg like 100 meals; fixed.
+  Frontend test harness; requirement-aware ranking; unverified NGOs removed
+  from the open pool. & \code{a9f190b}, \code{f33aeae}, \code{640af0c},
+  \code{c65c65f} \\
+ & 12--13 Sep & \emph{Errors:} two kitchens could both accept one donation
+  (all transitions made atomic); phone photos failed with 422 (browser
+  resize); a PATCH with \code{null} caused a 500. & \code{3d6f8f8},
+  \code{692266b}, \code{c043051} \\
+ & 15--16 Sep & Mid-term report; backend tests cut from 337\,s to about 40\,s. &
+  \code{0e6b4ca}, \code{0d12456} \\
+\midrule
+Aayushi Sud & 19 Aug & Set up the documentation site header and the Week 1
+  journal entries for the team. & \code{3509017}, \code{d6efb31} \\
+ & 24 Aug & Designed the donor and recipient workflows and the fields a
+  donation needs (journal, week 2); renamed project references to FoodLink;
+  committed the team's week 2 journal entries. & \code{b865601}, \code{419f341} \\
+\midrule
+Yugam Heer & 24 Aug & Designed the volunteer pickup/delivery workflow and the
+  admin impact dashboard; identified impact metrics; explored a CSR model for
+  funding logistics (journal, week 2). & journal \\
+\midrule
+Himanshi Singla & 24 Aug & Designed the volunteer dashboard, the delivery
+  workflow and the donation status lifecycle; proposed multi-factor courier
+  assignment (journal, week 2). & journal \\
+\midrule
+All four & Aug--Dec & Co-authors of the proposal, mid-term report and this
+  report. & proposal \\
+\bottomrule
+\end{longtable}
+}

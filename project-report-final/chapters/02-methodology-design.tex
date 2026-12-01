@@ -1,0 +1,150 @@
+\chapter{Methodology and Design}
+\label{ch:methodology}
+
+The team worked in short weekly iterations~\cite{sommerville2016}: workflow
+design and the proposal first, then a frontend prototype on mock data, then the
+backend, followed by three audit-and-fix cycles (2, 5 and 10 September 2026)
+in which every finding was fixed with a regression test. Design decisions are
+recorded in \code{ai/DECISIONS.md}~\cite{foodlinkArchitecture}. Development
+used an AI coding assistant (Claude Code) working from that project memory,
+with changes reviewed before being committed.
+
+\section{System Architecture}
+\label{sec:architecture}
+
+\subsection{High-Level Design}
+FoodLink is a three-tier web application (Figure~\ref{fig:deployment}). A
+React single-page application serves four role portals and a phone layout
+under \code{/m/*}; \code{lib/api.ts} is its only network boundary, and every
+write is followed by a re-fetch so the client never shows a state the server
+rejected. A FastAPI backend exposes five routers (auth, donations,
+organisations, admin, metrics) under \code{/api}; shared pure modules
+(\code{matching.py}, \code{serialize.py}, \code{security.py}) hold the logic
+that must not depend on HTTP. SQLAlchemy 2.0 stores six tables in SQLite, with
+the schema owned by Alembic and upgraded at startup. The backend makes no
+outbound calls and runs no background jobs.
+
+\subsection{Technical Stack}
+\begin{itemize}
+  \item \textbf{Framework/Language:} Python 3.13 with FastAPI and Pydantic~2
+    \cite{fastapiDocs}; TypeScript 5.5 with React 18 and React Router~6
+    \cite{reactDocs}.
+  \item \textbf{Database:} SQLite through SQLAlchemy 2.0 with Alembic
+    migrations; PostgreSQL is supported
+    through \code{DATABASE_URL} but untested.
+  \item \textbf{Tools:} Vite 5, pytest with HTTPX, Vitest 3.2 with Testing
+    Library, GitHub Actions CI, MkDocs, PlantUML and \LaTeX.
+  \item \textbf{Libraries:} PyJWT (HS256) \cite{rfc7519}, bcrypt, Uvicorn,
+    Tailwind CSS and lucide-react.
+\end{itemize}
+
+\section{Implementation Details}
+\label{sec:implementation}
+
+\subsection{Module 1: Core Functionality --- Donation Lifecycle}
+A donation moves through nine states (Figure~\ref{fig:statechart}). The rules
+are data, not scattered conditions: \code{ALLOWED_TRANSITIONS} is the graph
+(an illegal move is 409), \code{TRANSITION_ROLES} says which role may cause
+each state (otherwise 403), and an ownership check re-reads the donation
+through the caller's read scope, so an outsider receives 404. Every status
+write is a conditional \code{UPDATE ... WHERE id = :id AND status = :from}: of
+two simultaneous requests exactly one succeeds and the other receives 409 with
+none of its side effects saved. The courier claim binds the courier in the same
+way. Each transition appends a server-stamped row to \code{status_events},
+from which the proposal's metrics are computed.
+
+\subsection{Module 2: Core Functionality --- Explainable Matching}
+\code{matching.py} scores each organisation from 0 to 100 as a weighted sum:
+distance 0.25, quantity fit 0.25, capacity headroom 0.20, deadline 0.15 and
+reliability 0.15, returning every criterion's score and a sentence of reasons.
+Unverified organisations, organisations with no location and those beyond
+8\,km are excluded rather than scored low. Size is compared only for
+donations counted in meals; other units score a neutral 50 and say so.
+Distance is great-circle (haversine) distance~\cite{sinnott1984haversine}. A
+standing need only breaks ties and adds a reason line, so the published score
+stays recomputable by hand.
+
+\subsection{Module 3: Authentication, Authorization and Privacy}
+Passwords are hashed with bcrypt; a 12-hour JWT carries the user id, and the
+server re-reads the account on every request, so a suspended account stops
+working at once. Access passes four layers: role, ownership, lifecycle state,
+and trust (an administrator-verified organisation). Reads are SQL WHERE clauses
+per role, so a denied record looks like a missing one. Non-owners see other
+organisations' positions snapped to a 0.01\textdegree{} grid ($\approx$1\,km),
+and a courier sees a coarse pickup area instead of the donor's pin, address
+and name until the claim binds the run to them. Login, registration and
+donation creation are rate-limited, and submitted text is length-bounded at
+the schema, following the OWASP Top~10~\cite{owaspTop10}.
+
+\subsection{Module 4: Secondary Features}
+Organisations post standing needs that donors browse on a needs board.
+Administrators verify organisations (a later change of name or location voids
+the verification), manage accounts, run the expiry sweep and read platform
+metrics. Donation photos are resized in the browser to 1280\,px JPEG before
+upload. The four portals and the \code{/m/*} phone screens are shown in
+Section~\ref{sec:screens}.
+
+\section{UML Design}
+\label{sec:uml}
+
+Seven diagrams model the implemented system: the use case, activity and class
+diagrams from the mid-term report, and four new ones (sequence, state chart,
+object and deployment) written in PlantUML~\cite{plantumlDocs} from
+\code{models.py} and \code{routers/donations.py}. Sources and SVG/PNG renders
+are in \code{docs/uml/diagrams/}.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/use-case.pdf}
+    \caption{Use case diagram}
+    \label{fig:usecase}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/activity-diagram.pdf}
+    \caption{Activity diagram: donation lifecycle}
+    \label{fig:activity}
+  \end{subfigure}
+  \caption{Use case and activity diagrams (mid-term)}
+  \label{fig:uml-midterm-1}
+\end{figure}
+
+\textbf{Sequence diagram} (Figure~\ref{fig:sequence}) follows one donation
+from posting through acceptance to the courier's claim, including the two
+races the conditional updates settle. \textbf{State chart}
+(Figure~\ref{fig:statechart}) shows every state of a donation, the event and
+role behind each transition, and the guards. \textbf{Object diagram}
+(Figure~\ref{fig:object}) is a snapshot of the instances involved once a
+courier has claimed a seeded donation. \textbf{Deployment diagram}
+(Figure~\ref{fig:deployment}) shows where each part runs today.
+
+\begin{figure}[!p]
+  \centering
+  \includegraphics[width=0.53\textwidth]{figures/class-diagram.pdf}
+  \caption{Class diagram: six entities, two enumerations and the matcher}
+  \label{fig:class}
+  \vspace{10pt}
+  \includegraphics[width=\textwidth]{figures/FoodLink-Deployment.pdf}
+  \caption{Deployment diagram (no production deployment yet)}
+  \label{fig:deployment}
+\end{figure}
+
+\begin{figure}[!p]
+  \centering
+  \includegraphics[width=0.97\textwidth]{figures/FoodLink-Sequence-PostAcceptClaim.pdf}
+  \caption{Sequence diagram: post, accept and claim a donation}
+  \label{fig:sequence}
+\end{figure}
+
+\begin{figure}[!p]
+  \centering
+  \includegraphics[height=0.46\textheight]{figures/FoodLink-Statechart-Donation.pdf}
+  \caption{State chart diagram: the donation lifecycle}
+  \label{fig:statechart}
+  \vspace{8pt}
+  \includegraphics[width=\textwidth]{figures/FoodLink-ObjectDiagram.pdf}
+  \caption{Object diagram: a seeded donation after the courier's claim}
+  \label{fig:object}
+\end{figure}

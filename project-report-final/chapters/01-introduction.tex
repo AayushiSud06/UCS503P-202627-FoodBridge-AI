@@ -1,0 +1,42 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+\section{Background and Context}
+\label{sec:background}
+
+College messes, canteens and banquet halls often end a service with edible
+food left over while nearby shelters are short of
+meals~\cite{unepFoodWaste2024}. The binding constraint is \emph{coordination
+under a deadline}: cooked food is safe for only a few hours. \textbf{FoodLink} puts every party to a handover into one
+tracked workflow: a \textbf{donor} posts surplus food, a verified
+\textbf{recipient organisation} (NGO) accepts it, a \textbf{volunteer courier}
+delivers it, and an \textbf{administrator} runs the platform. This report
+extends the mid-term report with the remaining UML diagrams, test cases,
+measurements and journals~\cite{foodlinkProposal,foodlinkRepo}.
+
+\subsection{Problem Statement}
+\label{sec:problem}
+
+Informal coordination fails in five ways: food passes its safe
+\textbf{deadline}; donors call only organisations they already know
+(\textbf{fragmentation}); nobody records how long claiming took or whether the
+food arrived (\textbf{no evidence}); courier availability is untracked
+(\textbf{last mile}); and a recipient lacks the facts needed to decide
+safely. FoodLink must show a posting to the right organisations at once,
+rank them transparently, run the handover as one auditable lifecycle and
+protect personal data. The matcher is a published weighted heuristic, not
+machine learning.
+
+\section{Project Objectives}
+\label{sec:objectives}
+
+\begin{enumerate}
+  \item \textbf{Objective 1:} post food with a server-validated deadline. \emph{Met.}
+  \item \textbf{Objective 2:} rank organisations by a published, explained score. \emph{Met.}
+  \item \textbf{Objective 3:} a race-safe nine-state lifecycle with an event log. \emph{Met.}
+  \item \textbf{Objective 4:} check role, ownership, state and trust on every access. \emph{Met.}
+  \item \textbf{Objective 5:} standing needs that donors can browse. \emph{Met.}
+  \item \textbf{Objective 6:} ledger-derived time-to-claim and rescue rate. \emph{Built; no real data.}
+  \item \textbf{Objective 7:} automated tests in CI. \emph{Met: 495 + 164 pass (1 Dec 2026).}
+  \item \textbf{Objective 8:} staging deployment and pilot. \emph{Not started.}
+\end{enumerate}
