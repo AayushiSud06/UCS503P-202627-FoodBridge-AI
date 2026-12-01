@@ -1,0 +1,42 @@
+\chapter{Conclusion}
+\label{ch:conclusion}
+
+\section{Summary of Work}
+\label{sec:summary}
+
+FoodLink set out to shorten the time between surplus food being posted and a
+trustworthy organisation accepting it, and to see the food through delivery
+with a record of every step. By the final evaluation, the team has built and
+verified the core system (Objectives 1--5 and 7): a FastAPI backend (27 routes,
+six tables), four React portals, a nine-state lifecycle with conditional writes
+and an event ledger, an explainable matcher, and scoped access for every role.
+495 backend and 164 frontend tests pass, seven UML diagrams document the
+design, and 18 test cases were executed and recorded. Objective~6 awaits real
+use, and deployment and a pilot (Objective~8) have not started.
+
+\section{Key Findings}
+\label{sec:findings}
+
+\textbf{Finding 1:} a transparent heuristic is sufficient and verifiable.
+\textbf{Finding 2:} most of the difficulty lies in access and integrity, not
+features. \textbf{Finding 3:} race conditions are real even on SQLite and are
+fixed by putting each precondition in the write. \textbf{Finding 4:} privacy
+needs reader-specific answers, because distances reveal locations.
+
+\section{Future Work and Recommendations}
+\label{sec:future}
+
+\begin{enumerate}
+  \item close the remaining audit items and add portal controls for the map
+    pin, cancel, release and account management;
+  \item deploy with a scheduled sweep, then run a campus pilot to measure
+    time-to-claim and rescue rate;
+  \item add notifications, token revocation, photo storage, richer matching,
+    and a privacy notice with consent and terms of use.
+\end{enumerate}
+
+\section{Final Remarks}
+\label{sec:remarks}
+
+FoodLink is now a working, tested system whose rankings can be checked by hand;
+what remains is a pilot with real users.

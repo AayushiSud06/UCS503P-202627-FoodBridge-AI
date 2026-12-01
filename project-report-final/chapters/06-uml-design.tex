@@ -1,0 +1,228 @@
+\chapter{System Design: UML Diagrams}
+\label{ch:uml}
+
+This chapter presents FoodLink's design in UML~\cite{omgUml251}: the use case
+diagram with scenarios, the class and activity diagrams, and the sequence, state
+chart, object and deployment diagrams added for the final evaluation. Every
+element was derived from the repository at commit \texttt{e588b35}. Actors are
+the values of \code{UserRole}, use cases are implemented routes and screens,
+classes are the ORM models and the matching module, and activity branches are
+decisions the server takes. The earlier copies in \code{docs/uml/} predate
+decisions D-50 to D-58; the diagrams here are corrected redraws, with TikZ
+sources in the report's \code{diagrams/} directory. The four new diagrams are
+written in PlantUML~\cite{plantumlDocs} from \code{models.py} and
+\code{routers/donations.py}; sources and renders are in
+\code{docs/uml/diagrams/}.
+
+\section{Use Case Model}
+\label{sec:usecase}
+
+\subsection{Use Case Diagram}
+\label{sec:usecase-diagram}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth,height=0.9\textheight,keepaspectratio]{diagrams/use-case.pdf}
+  \caption[Use case diagram of FoodLink]{Use case diagram of FoodLink.
+    $\dagger$: implemented and tested in the API, not yet offered in the web
+    portal. $\ddagger$: API and phone-layout camera screen only.}
+  \label{fig:usecase}
+\end{figure}
+
+Figure~\ref{fig:usecase} shows four actors and 26 use cases. The actors
+\emph{Donor}, \emph{Recipient Organisation (NGO)}, \emph{Volunteer Courier} and
+\emph{Admin} specialise an abstract \emph{Platform User}, which carries sign-in,
+account management and status tracking. \emph{Register Account} is open only to
+the donor, organisation and courier roles. \emph{Post Donation}, \emph{View
+Ranked Matches}, \emph{Browse Open Donations} and \emph{Accept Donation} each
+$\ll$include$\gg$ the internal \emph{Rank Recipient Organisations}, and
+\emph{Review Match Explanation} $\ll$extend$\gg$s \emph{Browse Open Donations}.
+Some conditions are not drawn: browsing and accepting require a verified
+organisation, overdue donations cannot be accepted, and donors cancel only
+before pickup. \emph{Override Lifecycle Transition} represents the
+administrator's place in every entry of \code{TRANSITION_ROLES} except the
+courier claim.
+
+\subsection{Use Case Scenarios}
+\label{sec:scenarios}
+
+Two of the fifteen main use cases are specified in full below, and the other
+thirteen are summarised in Table~\ref{tab:uc-summary}. Status codes are the
+server's responses, and routes are relative to \code{/api}.
+
+% ---------------------------------------------------------------------------
+% A scenario is a ruled block of labelled fields; it may continue onto the
+% next page. \flow numbers the main-flow steps inline.
+\newcommand{\flow}[1]{\begin{enumerate*}[label=(\arabic*)]#1\end{enumerate*}}
+\newenvironment{scenario}[2]{%
+  \par\addvspace{8pt}\begingroup\small
+  \noindent\rule{\linewidth}{0.4pt}\par\nopagebreak
+  \noindent\textbf{#1 --- #2}\par\nopagebreak
+}{%
+  \par\endgroup
+}
+\newcommand{\ucfield}[2]{%
+  \par\noindent\hangindent=2.5cm\hangafter=1%
+  \makebox[2.5cm][l]{\textbf{#1}}#2\par}
+% ---------------------------------------------------------------------------
+
+
+\begin{scenario}{UC-05}{Accept Donation}
+  \ucfield{Actor, goal}{Recipient organisation (or an administrator for it). \emph{Goal:} take responsibility for an offered donation.}
+  \ucfield{Pre., trigger}{Organisation verified; donation \code{AVAILABLE} or \code{MATCHED} and not overdue. \emph{Trigger:} \emph{Accept Donation}.}
+  \ucfield{Main flow}{\flow{\item \code{POST /donations/{id}/status} with \code{ACCEPTED}. \item The server checks transition, role, deadline, own organisation and verification. \item It binds the organisation, counts one acceptance and freezes its score. \item The conditional write and event commit; the donation joins \emph{Accepted Deliveries} and the courier queue.}}
+  \ucfield{Alternatives}{Overdue: 409. Unverified: 403. Another organisation accepted first: 409, changes rolled back. Another organisation's id: 403. No profile: 422.}
+  \ucfield{Post., rules}{Exactly one bound organisation and one counted acceptance (D-06, D-50, D-55).}
+\end{scenario}
+
+\begin{scenario}{UC-06}{Claim Pickup}
+  \ucfield{Actor, goal}{Volunteer courier. \emph{Goal:} take on collection and delivery.}
+  \ucfield{Pre., trigger}{Courier profile exists; donation \code{ACCEPTED} and unclaimed. \emph{Trigger:} \emph{Accept Pickup} on \emph{Pickup Tasks}.}
+  \ucfield{Main flow}{\flow{\item The queue shows food, deadline, organisation and only a coarse \code{pickupArea}. \item The courier requests \code{VOLUNTEER_ASSIGNED}. \item A conditional \code{UPDATE} binds the courier only if still \code{ACCEPTED} and unclaimed. \item The event commits; exact pin, address and donor become visible.}}
+  \ucfield{Alternatives}{Another courier won: 409, ``Another courier has already claimed this pickup''. No longer \code{ACCEPTED}: 409. No courier profile: 422.}
+  \ucfield{Post., rules}{Exactly one courier (D-28, D-57). Availability does not gate claiming; couriers are not verified.}
+\end{scenario}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}lL{3.0cm}L{2.2cm}L{6.9cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Use case} & \textbf{Actor} & \textbf{Key rules and responses} \\
+\midrule
+UC-01 & Register Account & Donor, NGO, courier & Email unused, 10/h per network; bcrypt hash; NGO starts unverified; \code{admin} role 422, duplicate 409, over limit 429 \\
+UC-02 & Sign In & Any user & 720-minute HS256 token; user re-read every request; wrong credentials 401 (one message), suspended 403, 30 per 5 min \\
+UC-03 & Post Donation & Donor; admin & Food details, pin, optional resized photo and a future deadline; stored \code{AVAILABLE}, ranked, \code{MATCHED} if any organisation is eligible; 422 invalid, 429 over budget \\
+UC-04 & View Ranked Matches and Explanation & NGO; donor, admin & Live \code{viewerMatch} with five sub-scores and reasons; others see blurred positions and null distance; unreadable donation 404 \\
+UC-07 & Record Pickup and Delivery & Assigned courier & \code{PICKED_UP} then \code{DELIVERED}, scoped to the courier's run; another's run 404, out of order 409 \\
+UC-08 & Confirm Receipt & Accepting NGO & \code{DELIVERED} to \code{COMPLETED}, own organisation only; counts the organisation's completion and the courier's delivery; another's 404, not delivered 409 \\
+UC-09 & Cancel Donation (API only) & Donor; admin & Donor only before pickup (409 after); withdraws the counted acceptance; reliability unaffected (D-58) \\
+UC-10 & Release Pickup (API only) & Accepting NGO; admin & \code{VOLUNTEER_ASSIGNED} back to \code{ACCEPTED}; courier cleared without a new acceptance (D-41) \\
+UC-11 & Manage Requirements; Needs Board & NGO; donor & Post, edit, retire and reopen needs via one PATCH; donors see verified NGOs' active needs; needs only break ties (D-52) \\
+UC-12 & Edit Organisation Profile & NGO & A real name or pin change voids verification in the same commit (D-54); invalid values 422 \\
+UC-13 & Verify or Revoke Organisation & Admin & \code{POST}/\code{DELETE /admin/recipients/{id}/verify}; a verified organisation with a pin is ranked, sees the pool and can accept; non-admin 403 \\
+UC-14 & Run Expiry Sweep & Admin & Overdue \code{AVAILABLE}/\code{MATCHED} become \code{EXPIRED}; manual and unguarded (known issue) \\
+UC-15 & Manage User Accounts (API only) & Admin & Create any role, suspend, re-role; last active admin protected (409) \\
+\bottomrule
+\end{tabular}
+\caption{Summary of the use cases not specified in full}
+\label{tab:uc-summary}
+\end{table}
+
+\medskip
+\noindent The remaining use cases in Figure~\ref{fig:usecase} are simple.
+\emph{Manage Own Account} uses \code{PATCH /auth/me} and
+\code{POST /auth/password}; \emph{Track Donation Status} lists donations in
+one's scope with their timelines; \emph{Browse Unclaimed Pickups} is the
+coarse-area queue of UC-06; \emph{Set Courier Availability} uses
+\code{PATCH /volunteers/me} and is advisory; \emph{View Platform Metrics} calls
+\code{GET /metrics}; and \emph{Override Lifecycle Transition} performs any
+transition in Table~\ref{tab:transitions} except the claim, on a party's behalf.
+
+\section{Class Diagram}
+\label{sec:class}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{diagrams/class-diagram.pdf}
+  \caption{Class diagram of the FoodLink domain model and matching module}
+  \label{fig:class}
+\end{figure}
+
+Figure~\ref{fig:class} shows the six persistent entities and two enumerations
+of \code{models.py}, and the \code{matching} module with its two data classes.
+Multiplicities follow the foreign keys: a user acts for at most one
+\code{Recipient} (seeded recipients have none) and at most one \code{Volunteer},
+whose user key is unique and mandatory; a \code{Donation} has zero or one
+recipient and courier until acceptance and claim; and a \code{StatusEvent}
+optionally names its actor. \code{Donation}--\code{StatusEvent} and
+\code{Recipient}--\code{Requirement} are compositions with cascading deletes,
+and derived properties carry a slash (for example
+\code{Recipient.reliability_score}). The matching module is a
+$\ll$utility$\gg$ whose \code{MatchResult} objects are transient; only
+\code{overall_score} is copied into \code{Donation.match_score}. Roles are an
+enumerated attribute and profiles are associations, so there is no inheritance.
+
+\section{Activity Diagram}
+\label{sec:activity}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{diagrams/activity-diagram.pdf}
+  \caption[Activity diagram of the donation lifecycle]{Activity diagram of the
+    donation lifecycle, from posting to completion, expiry or cancellation.
+    Codes on refusal edges: 422 invalid input or past deadline; 429 rate
+    limit; 403 unverified organisation; 409 overdue, already taken or claim
+    lost.}
+  \label{fig:activity}
+\end{figure}
+
+Figure~\ref{fig:activity} models the workflow across five swimlanes: the four
+roles and the server, the only lane that records state. The main path runs
+through validation, storage and ranking (\code{MATCHED} only when an
+organisation is eligible), acceptance gated by verification, the deadline and a
+conditional write, then a conditional courier claim, pickup, delivery and
+confirmation. Refused requests end at flow-final nodes and leave the donation
+unchanged. Donations nobody accepts in time end in \code{EXPIRED} through the
+sweep, and an API-only release loop returns a claimed pickup to the queue. The
+dashed interruptible region spans the states in which a donor may still cancel;
+its interrupting edge ends in \code{CANCELLED} and withdraws any counted
+acceptance. Administrator cancellation after pickup, administrator
+\code{ACCEPTED}\,$\to$\,\code{EXPIRED}, and administrators acting for other
+parties are omitted for readability.
+
+\section{Deployment Diagram}
+\label{sec:deployment}
+
+Figure~\ref{fig:deployment} shows where each part runs today: the browser
+application, the Vite development server and the Uvicorn server with SQLite on
+one application host, and GitHub Actions and GitHub Pages for CI and the
+documentation. There is no production deployment yet, and the backend makes no
+outbound calls.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/FoodLink-Deployment.pdf}
+  \caption{Deployment diagram (no production deployment yet)}
+  \label{fig:deployment}
+\end{figure}
+
+\section{Sequence Diagram}
+\label{sec:sequence}
+
+Figure~\ref{fig:sequence} follows one donation from posting through acceptance
+to the courier's claim. It shows the checks the server makes before each write,
+and the two races the conditional updates settle: two organisations accepting
+at once, and two couriers claiming at once. In each, exactly one request wins
+and the other receives 409 with nothing saved.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{figures/FoodLink-Sequence-PostAcceptClaim.pdf}
+  \caption{Sequence diagram: post, accept and claim a donation}
+  \label{fig:sequence}
+\end{figure}
+
+\section{State Chart and Object Diagrams}
+\label{sec:statechart}
+
+Figure~\ref{fig:statechart} models the states of one donation, taken from
+\code{ALLOWED_TRANSITIONS} and filtered by \code{TRANSITION_ROLES}, so an edge no
+role may drive is not drawn. Guards in brackets are checks in
+\code{update_status}; \code{COMPLETED}, \code{CANCELLED} and \code{EXPIRED} are
+final. Figure~\ref{fig:object} is a snapshot of the objects involved once a
+courier has claimed a seeded donation: the donor, the donation with its four
+status events, the accepting organisation with a standing need, and the
+courier. Its values are illustrative, built from the demo seed data.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[height=0.44\textheight]{figures/FoodLink-Statechart-Donation.pdf}
+  \caption{State chart diagram: the donation lifecycle}
+  \label{fig:statechart}
+  \vspace{6pt}
+  \includegraphics[width=\textwidth]{figures/FoodLink-ObjectDiagram.pdf}
+  \caption{Object diagram: a seeded donation after the courier's claim}
+  \label{fig:object}
+\end{figure}

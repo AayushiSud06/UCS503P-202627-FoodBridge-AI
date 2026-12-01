@@ -1,0 +1,85 @@
+\chapter{Feasibility Report}
+\label{ch:feasibility}
+
+A feasibility study asks whether a system can be built and used under real
+technical, operational, economic, schedule and legal
+constraints~\cite{sommerville2016,pressman2015}. Much of FoodLink already
+exists, so this chapter draws on evidence from the implementation and separates
+what is \textbf{implemented}, what is \textbf{feasible but not built}, and what
+remains \textbf{future work}.
+
+\section{Technical Feasibility}
+\label{sec:feas-technical}
+
+The stack (Table~\ref{tab:stack}) consists of mature open-source components,
+with no experimental technology and no external service. The complete workflow
+runs today and passes 659 automated tests. Four React portals and 27 stateless
+REST routes are implemented on six tables under Alembic migrations. PostgreSQL
+is feasible because all access goes through SQLAlchemy, but it is untested, and
+SQLite permits one writer~\cite{sqliteWhenToUse}, which suits a single-process
+pilot. A single-process deployment with an external scheduler for the
+expiry sweep is feasible now.
+\textbf{Assessment:} technically feasible and demonstrated for the core system;
+the open risk is the untested production database and deployment.
+
+\section{Operational Feasibility}
+\label{sec:feas-operational}
+
+Every role completes its steps in the portal, and every point of custody keeps
+a human decision~\cite{foodlinkProposal}. Gaps are the missing map-pin field
+for organisations, API-only cancel, release and account management, and no
+notifications. \textbf{Assessment:} feasible for a supervised campus pilot.
+
+\section{Economic Feasibility}
+\label{sec:feas-economic}
+
+Development cost is the team's time within the course. All dependencies are
+open source and the backend calls no paid service, so there is no
+infrastructure cost while nothing is deployed. A pilot needs one small
+application server; notifications, photo storage and routing would add
+usage-based charges, not yet estimated. \textbf{Assessment:} feasible at course
+and pilot scale.
+
+\section{Schedule Feasibility}
+\label{sec:feas-schedule}
+
+The course requires a proposal in week~4, a mid-term report in week~7 and a
+final report in week~17~\cite{ucs503Project}. The core system was complete by
+the mid-term; deployment and a pilot did not fit in the semester. \textbf{Assessment:} the course scope
+was delivered; deployment and a pilot are the next steps.
+
+\section{Legal, Security and Privacy Feasibility}
+\label{sec:feas-legal}
+
+FoodLink stores names, emails, phone numbers, addresses, pickup locations,
+photos and activity history, so a deployment in India would have to comply with
+the Digital Personal Data Protection Act, 2023~\cite{dpdpAct2023}; this report
+gives no legal opinion. Authentication, four-layer authorization, verification
+and location-disclosure controls are implemented (Section~\ref{sec:module-auth}).
+Public use would need a privacy notice and consent, data access and deletion,
+a retention policy and terms of use stating that the platform does not certify
+food safety. \textbf{Assessment:} suitable for a supervised pilot with informed
+participants.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{|L{2.15cm}|L{3.2cm}|L{3.2cm}|L{2.35cm}|L{2.05cm}|}
+  \hline
+  \textbf{Dimension} & \textbf{Implemented} & \textbf{Feasible, not built} & \textbf{Future work} & \textbf{Verdict} \\
+  \hline
+  Technical & Full workflow; 27 routes; 659 passing tests & PostgreSQL, scheduler, revocation & Multi-process deployment & Feasible \\
+  \hline
+  Operational & Four portals covering every core step & Pin field; cancel, release and account screens & Notifications & Feasible for pilot \\
+  \hline
+  Economic & Open-source stack; no paid services & Single-server pilot hosting & Messaging and storage costs & Feasible \\
+  \hline
+  Schedule & Core system by mid-term; final material by week~17 & Deployment configuration & Pilot and metrics & Feasible \\
+  \hline
+  Legal and privacy & Scoped access; location protection; verification & Security headers; profile bounds & Consent, data rights, retention, terms & Conditional \\
+  \hline
+\end{tabular}
+\caption{Summary of feasibility by dimension}
+\label{tab:feasibility}
+\end{table}

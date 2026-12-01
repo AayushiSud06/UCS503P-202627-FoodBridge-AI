@@ -1,17 +1,24 @@
 % FoodLink -- Final Report (UCS503P, 2026-27 odd semester)
 %
-% Built on the TIET report template. `tietreport.cls` here is the template's
-% class with one change: chapters may start on any page (`openany`), so the
-% report fits the 18-page limit without blank verso pages. Layout, headers and
-% headings are otherwise unchanged.
+% The mid-term report (../report/) extended with the final-evaluation
+% material: the remaining UML diagrams, test cases and their execution,
+% measured performance, an analysis with charts, and the project journals.
+%
+% `tietreport.cls` here is the template's class with one change: chapters may
+% start on any page (`openany`), so no blank verso pages are inserted. Layout,
+% headers and headings are otherwise unchanged.
 %
 % Build: latexmk -pdf main.tex   (biber is run automatically)
 
-% Keep spaces inside \code{...}; the class loads url through hyperref.
+% Keep spaces inside \code{...} (e.g. "POST /api/donations"); the class loads
+% url through hyperref, so the options must be registered first.
 \PassOptionsToPackage{obeyspaces,spaces}{url}
 \documentclass{tietreport}
 
+% Import images
 \usepackage{graphicx}
+
+% Bibliography configuration
 \usepackage[
   date=year,
   style=alphabetic,
@@ -28,21 +35,30 @@
   eprint=false
 ]{biblatex}
 \addbibresource{references.bib}
+\AtBeginBibliography{\small}
 
-%% Content helpers only (layout comes from tietreport.cls).
+%% --------------------------------------------------
+%% Report-specific additions (content helpers only;
+%% page layout, headers and headings come from
+%% tietreport.cls)
+%% --------------------------------------------------
 \usepackage{array}
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage[inline]{enumitem}
 \usepackage{caption}
 \usepackage{subcaption}
-\captionsetup{font=small,labelfont=bf,skip=4pt}
 \captionsetup[sub]{font=footnotesize}
 
+% fancyhdr asks for at least 14.5pt with 12pt text; the class leaves 12pt.
 \setlength{\headheight}{14.5pt}
-\renewcommand{\labelitemi}{$\bullet$}
-\setlist{itemsep=1pt,topsep=3pt,parsep=0pt}
 
+% First-level bullet from the math font (Type 1 everywhere) rather than the
+% text-companion glyph, which needs cm-super to avoid a bitmap font locally.
+\renewcommand{\labelitemi}{$\bullet$}
+
+% Identifiers from the code base, set in typewriter and
+% allowed to break after an underscore, dot or slash.
 \DeclareUrlCommand\code{\urlstyle{tt}}
 \makeatletter
 \g@addto@macro{\UrlBreaks}{\do\_\do\.\do\/}
@@ -50,43 +66,70 @@
 
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 
-\renewcommand{\topfraction}{0.9}
-\renewcommand{\bottomfraction}{0.6}
-\renewcommand{\textfraction}{0.08}
-\renewcommand{\floatpagefraction}{0.8}
+% Float placement: let medium tables sit in the text instead of on
+% near-empty float pages (placement only; no change to formatting).
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.5}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
 \setcounter{topnumber}{3}
-\setcounter{bottomnumber}{2}
-\setcounter{totalnumber}{5}
+\setcounter{totalnumber}{4}
+
+% Let a page end short rather than stretch paragraph gaps to fill it.
 \raggedbottom
 \setlength{\emergencystretch}{2.5em}
+\renewcommand{\arraystretch}{1.18}
+
+% Chapters and sections only, so the contents fit on one page.
 \setcounter{tocdepth}{1}
 
 \newcommand{\repourl}{\url{https://github.com/AayushiSud06/UCS503P-202627-FoodBridge-AI}}
 
 %% ==================================================
+%% CUSTOMIZE THESE FIELDS FOR YOUR PROJECT
+%% ==================================================
+
+% Course/Lab header
 \TitlePageHeader{%
   UCS503P - Software Engineering Project%
 }
+
+% Main project title
 \ProjectTitle{%
   FINAL REPORT%
 }
+
+% Subtitle or project description
 \ProjectSubTitle{%
   {\Large\bfseries FoodLink}\\[0.25cm]
   A Coordination Platform for Surplus Food Redistribution%
 }
+
+% Student information (up to 4 students)
 \author{%
   \texttt{1024030909} Rishi Garg \\
   \texttt{1024030906} Aayushi Sud \\
   \texttt{1024031166} Himanshi Singla \\
-  \texttt{1024030956} Yugam Heer%
+  \texttt{1024030956} Yugam Heer \\[0.3cm]
+  {\normalsize
+  \texttt{rgarg8\_be24@thapar.edu} \quad
+  \texttt{asud\_be24@thapar.edu} \\
+  \texttt{hsingla1\_be24@thapar.edu} \quad
+  \texttt{yheer\_be24@thapar.edu}}%
 }
+
+% Group number, degree, year, program
 \TitlePageSubText{%
-  Group: \texttt{3C64} BE Third Year, CSE \\[0.25cm]
+  Group: \texttt{3C64} BE Third Year, CSE \\[0.2cm]
   {\small GitHub: \repourl}%
 }
+
+% Faculty advisor/guide name
 \AdvisorName{%
   Ms. Reaya Grewal%
 }
+
+% Evaluation period and department info
 \TitlePageFooterText{{%
     \large Final Evaluation \\[0.2cm]
     \bfseries Computer Science and Engineering
@@ -95,19 +138,39 @@
   Thapar Institute of Engineering and Technology,
   Patiala%
 }
+
 %% ==================================================
 
 \begin{document}
 
+% Generate title page
 \maketitle
-\tableofcontents
 
+% Table of contents (auto-generated from chapters)
+{\small\tableofcontents}
+
+% ===== CHAPTER 1: INTRODUCTION =====
 \input{chapters/01-introduction}
-\input{chapters/02-methodology-design}
-\input{chapters/03-results-evaluation}
-\input{chapters/04-conclusion}
-\input{chapters/05-journals}
 
+% ===== CHAPTER 2: METHODOLOGY & DESIGN =====
+\input{chapters/02-methodology-design}
+
+% ===== CHAPTER 3: RESULTS & EVALUATION =====
+\input{chapters/03-results-evaluation}
+
+% ===== CHAPTER 4: FEASIBILITY REPORT =====
+\input{chapters/04-feasibility}
+
+% ===== CHAPTER 5: CONCLUSION =====
+\input{chapters/05-conclusion}
+
+% ===== CHAPTER 6: UML DESIGN =====
+\input{chapters/06-uml-design}
+
+% ===== CHAPTER 7: PROJECT JOURNALS =====
+\input{chapters/07-journals}
+
+% ===== BIBLIOGRAPHY =====
 \printbibliography[heading=bibintoc]
 
 \end{document}

@@ -1,32 +1,50 @@
 \chapter{Results and Evaluation}
 \label{ch:results}
 
+FoodLink has not been deployed or used by real donors, organisations or
+couriers. Its evaluation therefore rests on \emph{verification}:
+checking that the behaviour matches the requirements, and that the security,
+privacy and integrity properties hold under adversarial and concurrent use.
+
 \section{Testing Methodology}
 \label{sec:testing}
 
-Every audit fix arrived with a regression test that fails without the
-fix~\cite{pressman2015}. All results below were produced on 1 December 2026 (two runs of each suite).
-\begin{itemize}
-  \item \textbf{Unit Testing:} the matcher's arithmetic, configuration, the rate
-    limiter and the frontend's \code{lib/} helpers, in isolation.
-  \item \textbf{Integration Testing:} most backend tests drive the real API over
-    HTTP on in-memory SQLite with no mocks, trying every role against every
-    scoped read and transition; migration tests check schema drift.
-  \item \textbf{Concurrency Testing:} two real connections to a file-backed
-    database interleave competing requests.
-  \item \textbf{Frontend Testing:} Vitest renders screens and checks what they
-    show and what they must not show.
-  \item \textbf{Performance Testing:} API latency on a seeded local server
-    (Table~\ref{tab:metrics}); no load test.
-  \item \textbf{User Testing:} a walkthrough with the demo accounts
-    (Figure~\ref{fig:screens}); no real users yet.
-\end{itemize}
+Every audit fix arrived with regression tests that fail without the
+fix~\cite{pressman2015}. \textbf{Unit tests} exercise the backend matcher's
+formulas, gates, unit handling, blurring and tie-break directly, together with
+configuration and the rate limiter. On the frontend, Vitest covers the library
+modules for adapters, time, location display, impact, the HTTP client and photo
+resizing.
+
+\textbf{Integration tests} make up most of the backend suite. They drive the
+full HTTP stack against a fresh in-memory SQLite database with no mocks (D-17),
+and try every role against every scoped read and transition. Concurrency tests
+interleave two real transactions on a file database to reproduce, and then
+refuse, lost updates. Migration tests compare a database built from the Alembic
+history with the models, and frontend component tests check both what screens
+show and what they must not show. \textbf{Performance testing} was limited to
+measuring API latency on a seeded local server (Section~\ref{sec:metrics}); no
+load or stress test was run. \textbf{User testing} has not been conducted; the
+workflow was walked through with the demo accounts
+(Figure~\ref{fig:screens}), and the proposal's pilot~\cite{foodlinkProposal}
+remains future work.
+
+The 27 backend test files are grouped by the property they protect: accounts
+and configuration, input validation, read and disclosure scopes, lifecycle and
+concurrency, and matching and location privacy. On every push, a GitHub Actions
+workflow runs two jobs. The backend job runs \code{pytest}, then
+\code{alembic upgrade head} and \code{alembic check}, to catch models committed
+without a migration. The frontend job runs \code{npm test} and
+\code{npm run build}, which includes the TypeScript compiler. CI deploys nothing
+and holds no secrets (D-25).
+
 
 \section{Test Cases}
 \label{sec:testcases}
 
 Table~\ref{tab:testcases} lists representative test cases, each mapped to the
-automated test that executes it. All passed.
+automated test that executes it. All were executed on 1 December 2026 and
+passed.
 
 {\footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -66,7 +84,7 @@ TC-18 & Signed-out visitor opens a portal & Sent to the login screen & \code{Pro
 \end{longtable}
 }
 
-\section{Test Execution Screenshots}
+\section{Test Execution}
 \label{sec:testshots}
 
 \begin{figure}[!htbp]
@@ -103,60 +121,127 @@ TC-18 & Signed-out visitor opens a portal & Sent to the login screen & \code{Pro
   \caption{Portals running on the demo seed data (1 December 2026)}
   \label{fig:screens}
 \end{figure}
-\label{sec:screens}
 
 \section{Performance Metrics}
 \label{sec:metrics}
 
-Latency is the median (and 95th percentile) of sequential requests to one
-Uvicorn worker with SQLite on the seeded database. The proposal set no latency
-target, so none is claimed.
+The checks in Table~\ref{tab:validation} were run on 1 December 2026 (two runs
+of each test suite). Latency is the median, with the 95th percentile, of
+sequential requests to one Uvicorn worker with SQLite on the seeded database;
+the proposal set no latency target, so none is claimed.
 
 \begin{table}[!htbp]
 \centering
-\footnotesize
-\begin{tabular}{@{}L{5.2cm}L{2.6cm}L{5.6cm}@{}}
-  \toprule
+\small
+\begin{tabular}{|L{5.2cm}|L{2.6cm}|L{5.5cm}|}
+  \hline
   \textbf{Metric} & \textbf{Target} & \textbf{Achieved} \\
-  \midrule
-  Backend tests (\code{pytest}) & All pass & 495 / 495 in 37.3\,s and 41.5\,s (337\,s at mid-term) \\
-  Frontend tests (Vitest) & All pass & 164 / 164 in 20 files, 7.0\,s and 8.8\,s \\
+  \hline
+  Backend tests (\code{pytest}) & All pass & 495 passed in 37.3\,s and 41.5\,s (337\,s at mid-term) \\
+  \hline
+  Frontend tests (\code{npm test}) & All pass & 164 passed in 20 files (156 in 18 at mid-term) \\
+  \hline
   Type check and production build & No errors & Clean; 458\,kB JS (120\,kB gzip) \\
-  Migration drift (\code{alembic check}) & None & No changes detected \\
+  \hline
+  Migration drift (\code{alembic check}) & No drift & At head \code{ae4636b1e6d4}; no changes detected \\
+  \hline
   \code{GET /donations} (NGO pool) & Measured & 6.8\,ms (p95 8.4\,ms), n = 100 \\
+  \hline
   \code{GET /donations/{id}/matches} & Measured & 5.9\,ms (p95 7.8\,ms), n = 100 \\
+  \hline
   \code{POST /donations} (create + rank) & Measured & 11.3\,ms (p95 15.0\,ms), n = 30 \\
+  \hline
   \code{POST /auth/login} & Deliberately slow & 280\,ms (bcrypt cost 12), n = 20 \\
-  Audit findings (P1, 10 Sep) & All fixed & 5 of 5, each with tests \\
-  \bottomrule
+  \hline
+  P1 audit findings (10 Sep 2026) & All fixed & 5 of 5, each with regression tests \\
+  \hline
 \end{tabular}
 \caption{Validation and performance results (1 December 2026)}
-\label{tab:metrics}
+\label{tab:validation}
 \end{table}
+
+The evidence still has gaps. No load or throughput test was run, and the
+latency figures come from one machine. The proposal's outcome
+metrics~\cite{foodlinkProposal} are computed by \code{GET /api/metrics} but have
+no real data yet: median time-to-claim (target $\leq$\,45 minutes), rescue rate
+(target $\geq$\,80\%), expiry-loss rate (which also depends on the manual sweep
+having run) and handover time. User-clarity ratings are not instrumented, and
+service availability cannot be measured while nothing is deployed.
 
 \section{Analysis}
 \label{sec:analysis}
+
+\textbf{Objectives.} Objectives 1--5 and 7 are met (Figure~\ref{fig:analysis}
+summarises activity, test growth and a ranking that recomputes by hand). Objective~6 exists only as
+instrumentation, and Objective~8 (deployment and pilot) has not started.
 
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.93\textwidth]{figures/analysis.pdf}
   \caption{(a) commits per week to 1 December; (b) automated tests at recorded
-    milestones; (c) backend tests by area; (d) weighted criteria behind a
-    seeded donation's ranking}
+    milestones; (c) backend tests by the property they protect; (d) weighted
+    criteria behind a seeded donation's ranking}
   \label{fig:analysis}
 \end{figure}
 
-\begin{itemize}
-  \item \textbf{Objectives met:} six of eight (Section~\ref{sec:objectives});
-    no deployment or pilot yet.
-  \item \textbf{Exceeded expectations:} every audit finding is closed with
-    tests; the backend suite runs about 8$\times$ faster (337\,s to about 40\,s); and the
-    score is recomputable by hand: 18 + 15 + 20 + 15 + 14 = 82
-    (Figure~\ref{fig:analysis}(d)).
-  \item \textbf{Challenges:} races in status changes, role checks standing in
-    for ownership, location leaks through distances, and interface text that
-    promised unbuilt features.
-  \item \textbf{How we resolved them:} conditional updates, read scopes as SQL
-    clauses, coordinate blurring, and removing unsupported claims. Nearly all
-    commits fall in weeks 3--5 (Figure~\ref{fig:analysis}(a)).
-\end{itemize}
+\textbf{Beyond the proposal.} Ranking and requirements, planned as later
+deliverables, are both implemented. So are properties the proposal did not name:
+reader-specific disclosure, race-safe transitions, abuse limits, and reliability
+accounting that cancellations cannot distort.
+
+\textbf{Challenges.} The hardest problems appeared only under adversarial or
+concurrent use. Each was reproduced against the running system, fixed with the
+smallest change that made the property hold everywhere, and recorded as a
+decision (Table~\ref{tab:challenges}). None needed a schema change.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabular}{|L{6.4cm}|L{6.9cm}|}
+  \hline
+  \textbf{Challenge (audit finding)} & \textbf{Resolution} \\
+  \hline
+  New unverified accounts could read open donations' exact pins and donor names (P1-1) & Open pool requires verification (D-53); couriers see a coarse area until they claim (D-57) \\
+  \hline
+  Verification survived an organisation renaming or moving itself (P1-2) & A real name or pin change voids verification (D-54) \\
+  \hline
+  Two organisations accepting simultaneously both succeeded (P1-3) & Conditional status writes; the loser receives 409 and its changes roll back (D-55) \\
+  \hline
+  Donor cancellations lowered an organisation's reliability (P1-4) & Cancellations withdraw the counted acceptance; no donor cancellation after pickup (D-58) \\
+  \hline
+  Ordinary phone photos exceeded the image cap (P1-5) & Browser-side resizing before upload (D-56) \\
+  \hline
+  Exact distances allowed triangulating organisations (HA-3) & Blurred positions; distances and scores withheld (D-45, D-47) \\
+  \hline
+\end{tabular}
+\caption{Principal challenges found by audit and their resolution}
+\label{tab:challenges}
+\end{table}
+
+\subsection{Current Limitations}
+\label{sec:limitations}
+
+\begin{enumerate}
+  \item \textbf{Not deployed, no real-user pilot:} there is no deployment
+    configuration, PostgreSQL is untested, no outcome data exist, and
+    performance data are limited to local latency.
+  \item \textbf{Missing portal controls:} cancellation, release and account
+    management are API-only, and no screen sets an organisation's map pin, so
+    only organisations with coordinates (such as the seeded ones) are ranked.
+  \item \textbf{No notifications or maps:} users must open the portal to see
+    changes, and distances are straight-line.
+  \item \textbf{Manual expiry:} the sweep's write is unguarded, and an
+    administrator's \code{ACCEPTED}\,$\to$\,\code{EXPIRED} leaves the acceptance
+    counted.
+  \item \textbf{Sessions:} no revocation, refresh token, MFA or CSP, and
+    rate-limit counters are per process.
+  \item \textbf{Heuristic weights:} the matching weights and reliability prior are
+    judgement, not tuned on data.
+  \item \textbf{Scale:} photos are stored inline, every write reloads up to 500
+    donations, ranking and metrics run in Python, and SQLite allows one writer.
+  \item \textbf{Validation gaps:} profile text is unbounded, and unexpected errors
+    return an empty 500 response.
+  \item \textbf{Mobile residue:} the \code{/ngo/available/:id} deep link does not
+    select a donation. (The phone camera screen's simulated photo read and the
+    hard-coded profile email were fixed on 16 September.)
+\end{enumerate}

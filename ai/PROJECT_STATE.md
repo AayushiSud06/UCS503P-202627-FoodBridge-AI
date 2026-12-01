@@ -79,7 +79,7 @@ separate, undecided work.
 
 | Commit | Work | Decision |
 |---|---|---|
-| 1 Dec 2026 | Final report `project-report-final/` (17 pp, TIET class with `openany`); sequence, state chart, object and deployment diagrams `docs/uml/diagrams/04…07-*.puml`. Docs only; no code change | — |
+| 1 Dec 2026 | Final report `project-report-final/` (35 pp: the mid-term report extended, TIET class with `openany`); sequence, state chart, object and deployment diagrams `docs/uml/diagrams/04…07-*.puml`. Docs only; no code change | — |
 | uncommitted | Task 47 — P2-4 mobile residue: phone create flow's scripted photo "read" and fixed submitted values replaced by a donor-entered form; phone donor profile's seeded email and initials replaced by the account's | D-31 |
 | `e588b35` | Task 46 — P2-4: mobile header's seeded org names, donor create page's "Future Intelligence" note, "AI matching" subtitle and Thapar demo preset, and "AI-assisted" in `index.html`/README removed | D-31 |
 | `c043051` | Task 45 — P2-3 (null half): an explicit PATCH `null` no longer 500s; it clears a nullable column and leaves a NOT NULL one alone | D-61 |

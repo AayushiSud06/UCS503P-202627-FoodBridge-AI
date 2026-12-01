@@ -1,21 +1,36 @@
 # FoodLink — Final Report
 
-`main.pdf` is the compiled UCS503P final report (17 pages; limit 18), typeset with the
-TIET report template. It extends the mid-term report in `../report/` with the remaining
-UML diagrams, test cases and their execution, performance measurements, an analysis
-with charts, and a chapter on the project journals and individual contributions.
+`main.pdf` is the compiled UCS503P final report (35 pages). It is the mid-term report
+(`../report/`) extended with the final-evaluation material: the sequence, state chart,
+object and deployment diagrams; 18 test cases with screenshots of both test suites;
+the 1 December 2026 validation and performance results; analysis charts; and a final
+chapter on the project journals and individual contributions. The title page names
+Ms. Reaya Grewal and carries the GitHub link.
+
+To stay within 35 pages, the mid-term text was kept except where the final material
+supersedes or condenses it:
+
+- self-references ("this mid-term report") and outdated figures (test counts, the
+  phone-screen issues fixed on 16 September) were updated;
+- the mid-term validation table was replaced by the 1 December one;
+- the Feasibility Report was condensed (each dimension keeps its assessment, and the
+  summary table is kept);
+- two of the fifteen use-case scenarios are given in full and the other thirteen are
+  summarised in a table;
+- the Organisation of the Report and Security Considerations sections, and some
+  conclusion and limitation wording, were shortened or removed.
 
 `tietreport.cls` is the template class with one change: `openany` instead of
-`openright`, so chapters do not start on a blank page. Everything else is unchanged.
+`openright`, so chapters do not start after a blank page.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `main.tex` | Title page (submitted to Ms. Reaya Grewal; GitHub link) and chapter inputs |
-| `chapters/01-…05-*.tex` | Introduction · Methodology and Design (incl. all seven UML diagrams) · Results and Evaluation · Conclusion · Project Journals and Individual Contributions |
+| `main.tex` | Title page and chapter inputs |
+| `chapters/01-…07-*.tex` | Introduction · Methodology and Design · Results and Evaluation (incl. test cases, test execution, performance, analysis) · Feasibility Report · Conclusion · UML Diagrams (all seven) · Project Journals and Individual Contributions |
 | `references.bib` | biblatex (biber) bibliography |
-| `figures/use-case.pdf`, `activity-diagram.pdf`, `class-diagram.pdf` | Mid-term diagrams, compiled from `../report/diagrams/*.tex` |
+| `diagrams/*.tex`, `diagrams/*.pdf` | TikZ sources and PDFs of the mid-term use case, class and activity diagrams |
 | `figures/FoodLink-*.pdf` | Sequence, state chart, object and deployment diagrams, converted from the SVGs rendered from `../docs/uml/diagrams/0[4-7]-*.puml` |
 | `figures/test-*.png` | Test-suite runs of 1 Dec 2026 (pytest, Vitest) |
 | `figures/ui-*.png` | Portal screenshots on the demo seed data (`python -m foodlink.seed`) |
